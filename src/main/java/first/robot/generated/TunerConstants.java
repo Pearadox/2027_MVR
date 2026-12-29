@@ -11,7 +11,6 @@ import com.ctre.phoenix6.swerve.SwerveModuleConstants.*;
 
 import static org.wpilib.units.Units.*;
 
-import org.wpilib.hardware.bus.CANPort;
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
@@ -92,8 +91,9 @@ public class TunerConstants {
   // CAN bus that the devices are located on;
   // All swerve devices must share the same CAN bus
 //   public static final CANBus kCANBus = new CANBus("Drivetrain", "./logs/example.hoot");
-  public static final CANPort kCANPort = CANPort.CAN_S0;
-  public static final CANBus kCANBus = new CANBus(kCANPort);
+  // CANivore name; must match the name shown for the CANivore in Phoenix Tuner X.
+  // "*" selects whichever CANivore is plugged in.
+  public static final CANBus kCANBus = new CANBus("Default Name");
 
   // Theoretical free speed (m/s) at 12 V applied output;
   // This needs to be tuned to your individual robot

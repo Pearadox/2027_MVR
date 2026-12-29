@@ -10,6 +10,8 @@ import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 import org.wpilib.opmode.Utility;
 
+import first.robot.subsystems.hopper.HopperConstants.HopperStates;
+
 public class OpModeContainer {
     
     @Teleop
@@ -26,13 +28,9 @@ public class OpModeContainer {
                 r.drive.setPose(new Pose2d(r.drive.getPose().getTranslation(), new Rotation2d()));
             }).named("RESET HEADING"));
 
-            // Hold left bumper to turn and face the AprilTag camera 0 sees; the left stick still drives
-            r.driver.leftBumper().whileTrue(r.driveCommands.joystickDriveFacingTag(
-                () -> r.driver.getLeftX(),
-                () -> r.driver.getLeftY(),
-                () -> r.driver.getRightX(),
-                () -> r.vision.hasTarget(0),
-                () -> r.vision.getTargetX(0)));
+            // Hold right bumper to run the hopper forward, left bumper to run it in reverse
+            r.driver.rightBumper().whileTrue(r.hopper.applyState(HopperStates.FWD));
+            r.driver.leftBumper().whileTrue(r.hopper.applyState(HopperStates.REV));
         }
 
         // @Override public void disabledPeriodic() {}

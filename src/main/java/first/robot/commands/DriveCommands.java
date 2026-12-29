@@ -38,7 +38,6 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -56,12 +55,6 @@ public class DriveCommands {
     private final TunableDouble anglekD = TunableDouble.create(0.4);
     private final TunableDouble angleMaxVel = TunableDouble.create(360); // deg/s
     private final TunableDouble angleMaxAccel = TunableDouble.create(720); // deg/s/s
-
-    // Facing an AprilTag by Limelight tx; conservative start values, not yet checked on the robot
-    private final TunableDouble tagkP = TunableDouble.create(2.0);
-    private final TunableDouble tagkD = TunableDouble.create(0.0);
-    private final TunableDouble tagMaxVel = TunableDouble.create(180); // deg/s
-    private final TunableDouble tagMaxAccel = TunableDouble.create(360); // deg/s/s
     
     // private final LoggedTunableNumber drivekP = new LoggedTunableNumber("Align/Drive/kP", 7.0);
     // private final LoggedTunableNumber drivekD = new LoggedTunableNumber("Align/Drive/kD", 0.4);
@@ -84,11 +77,6 @@ public class DriveCommands {
         Tunables.publish("Align/Angle/kD", anglekD);
         Tunables.publish("Align/Angle/Max Velocity dps", angleMaxVel);
         Tunables.publish("Align/Angle/Max Acceleration dps^2", angleMaxAccel);
-
-        Tunables.publish("Align/Tag/kP", tagkP);
-        Tunables.publish("Align/Tag/kD", tagkD);
-        Tunables.publish("Align/Tag/Max Velocity dps", tagMaxVel);
-        Tunables.publish("Align/Tag/Max Acceleration dps^2", tagMaxAccel);
 
         Tunables.publish("Align/Drive/kP", drivekP);
         Tunables.publish("Align/Drive/kD", drivekD);
@@ -206,82 +194,6 @@ public class DriveCommands {
                 co.yield();
             }
         }).named("JOYSTICK DRIVE AT ANGLE " + Math.round(rotationSupplier.get().getDegrees() * 100.0) / 100.0 + "°");
-    }
-
-    /**
-     * Field relative drive command using joystick for linear control and, while a tag is visible,
-     * PID on the camera's horizontal offset so the robot's front faces the tag. With no tag visible,
-     * rotation comes from the omega joystick as in joystickDrive.
-     */
-    public Command joystickDriveFacingTag(
-                DoubleSupplier xSupplier,
-                DoubleSupplier ySupplier,
-                DoubleSupplier omegaSupplier,
-                BooleanSupplier hasTargetSupplier,
-                Supplier<Rotation2d> targetXSupplier) {
-
-        // Construct command
-        return drive.run(co -> {
-            // Create PID controller
-            ProfiledPIDController tagController =
-                new ProfiledPIDController(
-                    tagkP.get(),
-                    0.0,
-                    tagkD.get(),
-                    new TrapezoidProfile.Constraints(UnitConversions.degreesToRadians(tagMaxVel.get()), UnitConversions.degreesToRadians(tagMaxAccel.get())));
-            tagController.enableContinuousInput(-Math.PI, Math.PI);
-
-            // Reset PID controller when command starts
-            tagController.reset(targetXSupplier.get().getRadians());
-            boolean wasTracking = false;
-            while(true) {
-
-                // Get linear velocity
-                Translation2d linearVelocity =
-                    getLinearVelocityFromJoysticks(xSupplier.getAsDouble(), ySupplier.getAsDouble());
-
-                boolean tracking = hasTargetSupplier.getAsBoolean();
-                double txRadians = targetXSupplier.get().getRadians();
-                double omega;
-                if (tracking) {
-                    // Restart the profile from the current offset whenever a tag is (re)acquired
-                    if (!wasTracking) {
-                        tagController.reset(txRadians);
-                    }
-                    // Limelight tx is positive with the tag to the RIGHT and omega is positive turning LEFT, so driving tx to 0 gives a negative (clockwise) omega for a positive tx.
-                    // The sign and gains have not been checked on the robot.
-                    omega = tagController.calculate(txRadians, 0.0);
-                } else {
-                    // No tag: rotation from the joystick exactly as in joystickDrive
-                    omega = MathUtil.applyDeadband(omegaSupplier.getAsDouble(), DEADBAND);
-                    omega = Math.copySign(omega * omega, omega);
-                    omega = omega * drive.getMaxAngularSpeedRadPerSec();
-                }
-                wasTracking = tracking;
-
-                Logger.recordOutput("Align/FacingTag/Tracking", tracking);
-                Logger.recordOutput("Align/FacingTag/TxErrorDeg", tracking ? Math.toDegrees(txRadians) : 0.0);
-                Logger.recordOutput("Align/FacingTag/Omega", omega);
-
-                // Convert to field relative speeds & send command
-                ChassisVelocities velocities =
-                    new ChassisVelocities(
-                        linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec(),
-                        linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
-                        omega);
-                boolean isFlipped =
-                    MatchState.getAlliance().isPresent()
-                    && MatchState.getAlliance().get() == Alliance.RED;
-                drive.runVelocity(
-                    velocities.toRobotRelative(
-                        isFlipped
-                        ? drive.getRotation().plus(new Rotation2d(Math.PI))
-                        : drive.getRotation()
-                    )
-                );
-                co.yield();
-            }
-        }).named("JOYSTICK DRIVE FACING TAG");
     }
 
     public Command goToPose(Supplier<Pose2d> pose) {

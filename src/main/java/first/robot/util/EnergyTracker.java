@@ -12,6 +12,7 @@ public class EnergyTracker {
   public enum Subsystem {
     DRIVE,
     STEER,
+    HOPPER,
     UNASSIGNED
   }
 

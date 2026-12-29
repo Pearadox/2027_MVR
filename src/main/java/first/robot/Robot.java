@@ -36,6 +36,10 @@ import first.robot.subsystems.drive.GyroIOPigeon2;
 import first.robot.subsystems.drive.ModuleIO;
 import first.robot.subsystems.drive.ModuleIOSim;
 import first.robot.subsystems.drive.ModuleIOTalonFX;
+import first.robot.subsystems.hopper.Hopper;
+import first.robot.subsystems.hopper.HopperIO;
+import first.robot.subsystems.hopper.HopperIOReal;
+import first.robot.subsystems.hopper.HopperIOSim;
 import first.robot.subsystems.vision.Vision;
 import first.robot.subsystems.vision.VisionConstants;
 import first.robot.subsystems.vision.VisionIO;
@@ -50,6 +54,8 @@ public class Robot extends LoggedOpModeRobot {
   public final Drive drive;
 
   public final Vision vision;
+
+  public final Hopper hopper;
 
   public final DriveCommands driveCommands;
 
@@ -71,6 +77,7 @@ public class Robot extends LoggedOpModeRobot {
           Robot::dropVisionMeasurement,
           new VisionIOLimelight(VisionConstants.camera0Name, drive::getRotation)
         );
+        hopper = new Hopper(new HopperIOReal());
         break;
       case SIM:
         // Sim robot, instantiate physics sim IO implementations
@@ -83,6 +90,7 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIOSim(TunerConstants.BackRight)
         );
         vision = new Vision(Robot::dropVisionMeasurement, new VisionIO() {});
+        hopper = new Hopper(new HopperIOSim());
         break;
       default:
         // Replayed robot, disable IO implementations
@@ -94,6 +102,7 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIO() {}
         );
         vision = new Vision(Robot::dropVisionMeasurement, new VisionIO() {});
+        hopper = new Hopper(new HopperIO() {});
         break;
     }
 
@@ -104,6 +113,7 @@ public class Robot extends LoggedOpModeRobot {
       PhoenixUtil.refreshAll();
       drive.periodic();
       vision.periodic();
+      hopper.logIO();
     });
 
 
