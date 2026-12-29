@@ -29,7 +29,6 @@ import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import first.robot.generated.TunerConstants;
 import first.robot.subsystems.drive.DriveConstants.ModuleInputs;
-
 import java.util.LinkedList;
 import java.util.Queue;
 import org.wpilib.math.filter.Debouncer;
@@ -196,36 +195,38 @@ public class ModuleIOTalonFX implements ModuleIO {
         BaseStatusSignal.refreshAll(turnPosition, turnVelocity, turnAppliedVolts, turnCurrent);
     var turnEncoderStatus = BaseStatusSignal.refreshAll(turnAbsolutePosition);
 
-    Queue<Double> timestamps = new LinkedList<Double>(timestampQueue); timestampQueue.clear();
-    Queue<Double> drivePositions = new LinkedList<Double>(drivePositionQueue); drivePositionQueue.clear();
-    Queue<Double> turnPositions = new LinkedList<Double>(turnPositionQueue); turnPositionQueue.clear();
+    Queue<Double> timestamps = new LinkedList<Double>(timestampQueue);
+    timestampQueue.clear();
+    Queue<Double> drivePositions = new LinkedList<Double>(drivePositionQueue);
+    drivePositionQueue.clear();
+    Queue<Double> turnPositions = new LinkedList<Double>(turnPositionQueue);
+    turnPositionQueue.clear();
 
     return new ModuleInputs(
-    // Update drive inputs
-    driveConnectedDebounce.calculate(driveStatus.isOK()),
-    UnitConversions.rotationsToRadians(drivePosition.getValueAsDouble()),
-    UnitConversions.rotationsToRadians(driveVelocity.getValueAsDouble()),
-    driveAppliedVolts.getValueAsDouble(),
-    driveCurrent.getValueAsDouble(),
+        // Update drive inputs
+        driveConnectedDebounce.calculate(driveStatus.isOK()),
+        UnitConversions.rotationsToRadians(drivePosition.getValueAsDouble()),
+        UnitConversions.rotationsToRadians(driveVelocity.getValueAsDouble()),
+        driveAppliedVolts.getValueAsDouble(),
+        driveCurrent.getValueAsDouble(),
 
-    // Update turn inputs
-    turnConnectedDebounce.calculate(turnStatus.isOK()),
-    turnEncoderConnectedDebounce.calculate(turnEncoderStatus.isOK()),
-    Rotation2d.fromRotations(turnAbsolutePosition.getValueAsDouble()),
-    Rotation2d.fromRotations(turnPosition.getValueAsDouble()),
-    UnitConversions.rotationsToRadians(turnVelocity.getValueAsDouble()),
-    turnAppliedVolts.getValueAsDouble(),
-    turnCurrent.getValueAsDouble(),
+        // Update turn inputs
+        turnConnectedDebounce.calculate(turnStatus.isOK()),
+        turnEncoderConnectedDebounce.calculate(turnEncoderStatus.isOK()),
+        Rotation2d.fromRotations(turnAbsolutePosition.getValueAsDouble()),
+        Rotation2d.fromRotations(turnPosition.getValueAsDouble()),
+        UnitConversions.rotationsToRadians(turnVelocity.getValueAsDouble()),
+        turnAppliedVolts.getValueAsDouble(),
+        turnCurrent.getValueAsDouble(),
 
-    // Update odometry inputs
-    timestampQueue.stream().mapToDouble((Double value) -> value).toArray(),
-    drivePositionQueue.stream()
-        .mapToDouble((Double value) -> UnitConversions.rotationsToRadians(value))
-        .toArray(),
-    turnPositionQueue.stream()
-        .map((Double value) -> Rotation2d.fromRotations(value))
-        .toArray(Rotation2d[]::new)
-    );
+        // Update odometry inputs
+        timestampQueue.stream().mapToDouble((Double value) -> value).toArray(),
+        drivePositionQueue.stream()
+            .mapToDouble((Double value) -> UnitConversions.rotationsToRadians(value))
+            .toArray(),
+        turnPositionQueue.stream()
+            .map((Double value) -> Rotation2d.fromRotations(value))
+            .toArray(Rotation2d[]::new));
   }
 
   @Override

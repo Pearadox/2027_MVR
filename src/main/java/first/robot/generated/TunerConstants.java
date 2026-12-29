@@ -1,6 +1,8 @@
 // Copied from 2026_Pearadox_GammaBot
 package first.robot.generated;
 
+import static org.wpilib.units.Units.*;
+
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.*;
 import com.ctre.phoenix6.hardware.*;
@@ -8,9 +10,6 @@ import com.ctre.phoenix6.signals.*;
 import com.ctre.phoenix6.swerve.*;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants.*;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants.*;
-
-import static org.wpilib.units.Units.*;
-
 import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
@@ -90,7 +89,7 @@ public class TunerConstants {
 
   // CAN bus that the devices are located on;
   // All swerve devices must share the same CAN bus
-//   public static final CANBus kCANBus = new CANBus("Drivetrain", "./logs/example.hoot");
+  //   public static final CANBus kCANBus = new CANBus("Drivetrain", "./logs/example.hoot");
   // CANivore name; must match the name shown for the CANivore in Phoenix Tuner X.
   // "*" selects whichever CANivore is plugged in.
   public static final CANBus kCANBus = new CANBus("Default Name");
@@ -121,7 +120,7 @@ public class TunerConstants {
 
   public static final SwerveDrivetrainConstants<Pigeon2Configuration> DrivetrainConstants =
       new SwerveDrivetrainConstants<Pigeon2Configuration>()
-        //   .withCANBusName(kCANBus.getName())
+          //   .withCANBusName(kCANBus.getName())
           .withNetwork(kCANBus)
           .withPigeonType(PigeonArrangement.Pigeon2)
           .withPigeonId(kPigeonId)
@@ -261,7 +260,8 @@ public class TunerConstants {
   // }
 
   /** Swerve Drive class utilizing CTR Electronics' Phoenix 6 API with the selected device types. */
-  public static class TunerSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> {
+  public static class TunerSwerveDrivetrain
+      extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder, Pigeon2> {
     /**
      * Constructs a CTRE SwerveDrivetrain using the specified constants.
      *
@@ -272,7 +272,8 @@ public class TunerConstants {
      * @param modules Constants for each specific module
      */
     public TunerSwerveDrivetrain(
-        SwerveDrivetrainConstants<?> drivetrainConstants, SwerveModuleConstants<?, ?, ?>... modules) {
+        SwerveDrivetrainConstants<?> drivetrainConstants,
+        SwerveModuleConstants<?, ?, ?>... modules) {
       super(TalonFX::new, TalonFX::new, CANcoder::new, Pigeon2::new, drivetrainConstants, modules);
     }
 

@@ -1,12 +1,10 @@
 package first.robot.util;
 
+import java.util.HashMap;
+import java.util.Map;
 import org.wpilib.command3.Command;
 import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
-import org.littletonrobotics.junction.Logger;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class EnergyTracker {
   public enum Subsystem {
@@ -41,21 +39,25 @@ public class EnergyTracker {
   }
 
   public static Command logEnergy() {
-    return Command.noRequirements(co -> {
-    Telemetry.log("EnergyTracker/Total Charge Amp Hours", totalChargeConsumedAh);
-    Telemetry.log("EnergyTracker/Total Energy Watt Hours", totalEnergyConsumedWh);
+    return Command.noRequirements(
+            co -> {
+              Telemetry.log("EnergyTracker/Total Charge Amp Hours", totalChargeConsumedAh);
+              Telemetry.log("EnergyTracker/Total Energy Watt Hours", totalEnergyConsumedWh);
 
-    for (var entry : subsystemCharges.entrySet()) {
-      Telemetry.log(
-          "EnergyTracker/Charges/" + entry.getKey().toString() + " Amp Hours", entry.getValue());
-      co.yield();
-    }
+              for (var entry : subsystemCharges.entrySet()) {
+                Telemetry.log(
+                    "EnergyTracker/Charges/" + entry.getKey().toString() + " Amp Hours",
+                    entry.getValue());
+                co.yield();
+              }
 
-    for (var entry : subsystemEnergies.entrySet()) {
-      Telemetry.log(
-          "EnergyTracker/Energies/" + entry.getKey().toString() + " Watt Hours", entry.getValue());
-      co.yield();
-    }
-  }).named("ENERGY LOGS");
+              for (var entry : subsystemEnergies.entrySet()) {
+                Telemetry.log(
+                    "EnergyTracker/Energies/" + entry.getKey().toString() + " Watt Hours",
+                    entry.getValue());
+                co.yield();
+              }
+            })
+        .named("ENERGY LOGS");
   }
 }

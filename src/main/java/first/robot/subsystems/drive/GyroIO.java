@@ -7,10 +7,9 @@
 
 package first.robot.subsystems.drive;
 
+import first.robot.subsystems.drive.DriveConstants.GyroInputs;
 import org.littletonrobotics.junction.AutoLog;
 import org.wpilib.math.geometry.Rotation2d;
-
-import first.robot.subsystems.drive.DriveConstants.GyroInputs;
 
 public interface GyroIO {
   @AutoLog
@@ -22,5 +21,7 @@ public interface GyroIO {
     public Rotation2d[] odometryYawPositions = new Rotation2d[] {};
   }
 
-  public default GyroInputs updateInputs() {return new GyroInputs();}
+  public default GyroInputs updateInputs() {
+    return new GyroInputs();
+  }
 }

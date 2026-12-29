@@ -14,7 +14,6 @@ import com.ctre.phoenix6.configs.Pigeon2Configuration;
 import com.ctre.phoenix6.hardware.Pigeon2;
 import first.robot.generated.TunerConstants;
 import first.robot.subsystems.drive.DriveConstants.GyroInputs;
-
 import java.util.LinkedList;
 import java.util.Queue;
 import org.wpilib.math.geometry.Rotation2d;
@@ -48,16 +47,17 @@ public class GyroIOPigeon2 implements GyroIO {
 
   @Override
   public GyroInputs updateInputs() {
-    Queue<Double> timestamps = new LinkedList<Double>(yawTimestampQueue); yawTimestampQueue.clear();
-    Queue<Double> positions = new LinkedList<Double>(yawPositionQueue); yawPositionQueue.clear();
+    Queue<Double> timestamps = new LinkedList<Double>(yawTimestampQueue);
+    yawTimestampQueue.clear();
+    Queue<Double> positions = new LinkedList<Double>(yawPositionQueue);
+    yawPositionQueue.clear();
     return new GyroInputs(
-    BaseStatusSignal.refreshAll(yaw, yawVelocity).equals(StatusCode.OK),
-    Rotation2d.fromDegrees(yaw.getValueAsDouble()),
-    UnitConversions.degreesToRadians(yawVelocity.getValueAsDouble()),
-    timestamps.stream().mapToDouble((Double value) -> value).toArray(),
-    positions.stream()
+        BaseStatusSignal.refreshAll(yaw, yawVelocity).equals(StatusCode.OK),
+        Rotation2d.fromDegrees(yaw.getValueAsDouble()),
+        UnitConversions.degreesToRadians(yawVelocity.getValueAsDouble()),
+        timestamps.stream().mapToDouble((Double value) -> value).toArray(),
+        positions.stream()
             .map((Double value) -> Rotation2d.fromDegrees(value))
-            .toArray(Rotation2d[]::new)
-    );
+            .toArray(Rotation2d[]::new));
   }
 }

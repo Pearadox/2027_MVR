@@ -10,12 +10,9 @@ package first.robot.subsystems.drive;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
-
 import first.robot.subsystems.drive.DriveConstants.ModuleInputs;
 import first.robot.util.EnergyTracker;
 import first.robot.util.EnergyTracker.Subsystem;
-
-import org.littletonrobotics.junction.Logger;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
@@ -50,17 +47,17 @@ public class Module {
     this.constants = constants;
     driveDisconnectedAlert =
         new Alert(
-            "Module"+index+"DriveMotorDisconnect",
+            "Module" + index + "DriveMotorDisconnect",
             "Disconnected drive motor on module " + Integer.toString(index) + ".",
             Level.HIGH);
     turnDisconnectedAlert =
         new Alert(
-            "Module"+index+"TurnMotorDisconnect",
+            "Module" + index + "TurnMotorDisconnect",
             "Disconnected turn motor on module " + Integer.toString(index) + ".",
             Level.HIGH);
     turnEncoderDisconnectedAlert =
         new Alert(
-            "Module"+index+"EncoderDisconnect",
+            "Module" + index + "EncoderDisconnect",
             "Disconnected turn encoder on module " + Integer.toString(index) + ".",
             Level.HIGH);
 
@@ -90,10 +87,8 @@ public class Module {
     double deltaHours = (newTimestamp - lastTimestamp) / 3.6e9;
     lastTimestamp = newTimestamp;
 
-    EnergyTracker.reportCurrentUsage(
-        deltaHours, Subsystem.DRIVE, inputs.driveCurrentAmps());
-    EnergyTracker.reportCurrentUsage(
-        deltaHours, Subsystem.STEER, inputs.turnCurrentAmps());
+    EnergyTracker.reportCurrentUsage(deltaHours, Subsystem.DRIVE, inputs.driveCurrentAmps());
+    EnergyTracker.reportCurrentUsage(deltaHours, Subsystem.STEER, inputs.turnCurrentAmps());
   }
 
   /** Runs the module with the specified setpoint state. Mutates the state to optimize it. */

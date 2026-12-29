@@ -10,16 +10,12 @@ package first.robot.subsystems.drive;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
-
 import first.robot.Constants;
 import first.robot.subsystems.drive.DriveConstants.ModuleInputs;
-
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.system.DCMotor;
-import org.wpilib.simulation.DCMotorSim;
 import org.wpilib.math.system.Models;
-import org.wpilib.math.util.UnitConversions;
+import org.wpilib.simulation.DCMotorSim;
 import org.wpilib.system.Timer;
 
 /**
@@ -33,8 +29,10 @@ public class ModuleIOSim implements ModuleIO {
 
   private boolean driveClosedLoop = false;
   private boolean turnClosedLoop = false;
-  private PIDController driveController = new PIDController(DriveConstants.SIM_DRIVE_KP, 0, DriveConstants.SIM_DRIVE_KD);
-  private PIDController turnController = new PIDController(DriveConstants.SIM_TURN_KP, 0, DriveConstants.SIM_TURN_KD);
+  private PIDController driveController =
+      new PIDController(DriveConstants.SIM_DRIVE_KP, 0, DriveConstants.SIM_DRIVE_KD);
+  private PIDController turnController =
+      new PIDController(DriveConstants.SIM_TURN_KP, 0, DriveConstants.SIM_TURN_KD);
   private double driveFFVolts = 0.0;
   private double driveAppliedVolts = 0.0;
   private double turnAppliedVolts = 0.0;
@@ -46,12 +44,16 @@ public class ModuleIOSim implements ModuleIO {
     driveSim =
         new DCMotorSim(
             Models.angularPositionFromPhysicalConstants(
-                DriveConstants.SIM_DRIVE_GEARBOX, constants.DriveInertia, constants.DriveMotorGearRatio),
+                DriveConstants.SIM_DRIVE_GEARBOX,
+                constants.DriveInertia,
+                constants.DriveMotorGearRatio),
             DriveConstants.SIM_DRIVE_GEARBOX);
     turnSim =
         new DCMotorSim(
             Models.angularPositionFromPhysicalConstants(
-                DriveConstants.SIM_TURN_GEARBOX, constants.SteerInertia, constants.SteerMotorGearRatio),
+                DriveConstants.SIM_TURN_GEARBOX,
+                constants.SteerInertia,
+                constants.SteerMotorGearRatio),
             DriveConstants.SIM_TURN_GEARBOX);
 
     // Enable wrapping for turn PID
@@ -62,8 +64,7 @@ public class ModuleIOSim implements ModuleIO {
   public ModuleInputs updateInputs() {
     // Run closed-loop control
     if (driveClosedLoop) {
-      driveAppliedVolts =
-          driveFFVolts + driveController.calculate(driveSim.getAngularVelocity());
+      driveAppliedVolts = driveFFVolts + driveController.calculate(driveSim.getAngularVelocity());
     } else {
       driveController.reset();
     }
@@ -80,28 +81,27 @@ public class ModuleIOSim implements ModuleIO {
     turnSim.update(Constants.LOOP_PERIOD_SEC);
 
     return new ModuleInputs(
-      // Update drive inputs
-      true,
-      driveSim.getAngularPosition(),
-      driveSim.getAngularVelocity(),
-      driveAppliedVolts,
-      Math.abs(driveSim.getMotorCurrent()),
+        // Update drive inputs
+        true,
+        driveSim.getAngularPosition(),
+        driveSim.getAngularVelocity(),
+        driveAppliedVolts,
+        Math.abs(driveSim.getMotorCurrent()),
 
-      // Update turn inputs
-      true,
-      true,
-      new Rotation2d(turnSim.getAngularPosition()),
-      new Rotation2d(turnSim.getAngularPosition()),
-      turnSim.getAngularVelocity(),
-      turnAppliedVolts,
-      Math.abs(turnSim.getMotorCurrent()),
+        // Update turn inputs
+        true,
+        true,
+        new Rotation2d(turnSim.getAngularPosition()),
+        new Rotation2d(turnSim.getAngularPosition()),
+        turnSim.getAngularVelocity(),
+        turnAppliedVolts,
+        Math.abs(turnSim.getMotorCurrent()),
 
-      // Update odometry inputs (50Hz because high-frequency odometry in sim doesn't
-      // matter)
-      new double[] {Timer.getMonotonicTimestamp()},
-      new double[] {driveSim.getAngularPosition()},
-      new Rotation2d[] {new Rotation2d(turnSim.getAngularPosition())}
-    );
+        // Update odometry inputs (50Hz because high-frequency odometry in sim doesn't
+        // matter)
+        new double[] {Timer.getMonotonicTimestamp()},
+        new double[] {driveSim.getAngularPosition()},
+        new Rotation2d[] {new Rotation2d(turnSim.getAngularPosition())});
   }
 
   @Override
@@ -119,7 +119,9 @@ public class ModuleIOSim implements ModuleIO {
   @Override
   public void setDriveVelocity(double velocityRadPerSec) {
     driveClosedLoop = true;
-    driveFFVolts = DriveConstants.SIM_DRIVE_KS * Math.signum(velocityRadPerSec) + DriveConstants.SIM_DRIVE_KV * velocityRadPerSec;
+    driveFFVolts =
+        DriveConstants.SIM_DRIVE_KS * Math.signum(velocityRadPerSec)
+            + DriveConstants.SIM_DRIVE_KV * velocityRadPerSec;
     driveController.setSetpoint(velocityRadPerSec);
   }
 
@@ -128,5 +130,4 @@ public class ModuleIOSim implements ModuleIO {
     turnClosedLoop = true;
     turnController.setSetpoint(rotation.getRadians());
   }
-
 }

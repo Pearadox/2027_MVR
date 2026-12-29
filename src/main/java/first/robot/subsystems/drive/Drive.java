@@ -13,13 +13,14 @@ import first.robot.Constants;
 import first.robot.Constants.Mode;
 import first.robot.generated.TunerConstants;
 import first.robot.subsystems.drive.DriveConstants.GyroInputs;
-
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import org.littletonrobotics.junction.AutoLogOutput;
 import org.littletonrobotics.junction.Logger;
-import org.wpilib.hardware.hal.HAL; // HAL usage reporting is used for robot data but there's no actual data to report (nor do I know how to properly report it)
-import org.wpilib.math.linalg.Matrix;
+import org.wpilib.command3.Command;
+import org.wpilib.command3.Mechanism;
+import org.wpilib.command3.sysid.SysIdRoutine;
+import org.wpilib.driverstation.RobotState;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
@@ -29,15 +30,12 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.math.linalg.Matrix;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.telemetry.Telemetry;
-import org.wpilib.command3.Mechanism;
-import org.wpilib.command3.sysid.SysIdRoutine;
-import org.wpilib.command3.Command;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import org.wpilib.driverstation.RobotState;
 
 public class Drive implements Mechanism {
 
@@ -47,7 +45,7 @@ public class Drive implements Mechanism {
   private final Module[] modules = new Module[4]; // FL, FR, BL, BR
   private final SysIdRoutine sysId;
   private final Alert gyroDisconnectedAlert =
-      new Alert("GyroDisconnect","Disconnected gyro, using kinematics as fallback.", Level.HIGH);
+      new Alert("GyroDisconnect", "Disconnected gyro, using kinematics as fallback.", Level.HIGH);
 
   private SwerveDriveKinematics kinematics = new SwerveDriveKinematics(getModuleTranslations());
   private Rotation2d rawGyroRotation = Rotation2d.ZERO;
@@ -74,6 +72,8 @@ public class Drive implements Mechanism {
     modules[3] = new Module(brModuleIO, 3, TunerConstants.BackRight);
 
     // // Usage reporting for swerve template
+    // HAL usage reporting is used for robot data but there's no actual data to report (nor do I
+    // know how to properly report it)
     // HAL.reportUsage("RobotDrive", "idk");
 
     // Start odometry thread
@@ -86,9 +86,9 @@ public class Drive implements Mechanism {
                 DriveConstants.SYSID_QUASI_RAMP_RATE,
                 DriveConstants.SYSID_DYNAM_STEP_VOLTAGE,
                 DriveConstants.SYSID_SAFETY_TIMEOUT,
-                (state) -> Logger.recordOutput("Drive/SysIdState", state.toString())),
+                state -> Logger.recordOutput("Drive/SysIdState", state.toString())),
             new SysIdRoutine.SysIdMechanism(
-                (voltage) -> runCharacterization(voltage.in(Volts)), null, this));
+                voltage -> runCharacterization(voltage.in(Volts)), null, this));
   }
 
   public void periodic() {
@@ -126,8 +126,7 @@ public class Drive implements Mechanism {
         modulePositions[moduleIndex] = modules[moduleIndex].getOdometryPositions()[i];
         moduleDeltas[moduleIndex] =
             new SwerveModulePosition(
-                modulePositions[moduleIndex].distance
-                    - lastModulePositions[moduleIndex].distance,
+                modulePositions[moduleIndex].distance - lastModulePositions[moduleIndex].distance,
                 modulePositions[moduleIndex].angle);
         lastModulePositions[moduleIndex] = modulePositions[moduleIndex];
       }
@@ -156,27 +155,29 @@ public class Drive implements Mechanism {
    * @param velocities Speeds in meters/sec
    */
   public void runVelocity(ChassisVelocities velocities) {
-      // Calculate module setpoints
-      ChassisVelocities discreteSpeeds = velocities.discretize(0.02);
-      SwerveModuleVelocity[] setpointVelocities = kinematics.toSwerveModuleVelocities(discreteSpeeds);
-      SwerveModuleVelocity[] desaturatedVelocities = SwerveDriveKinematics.desaturateWheelVelocities(setpointVelocities, TunerConstants.kSpeedAt12Volts);
+    // Calculate module setpoints
+    ChassisVelocities discreteSpeeds = velocities.discretize(0.02);
+    SwerveModuleVelocity[] setpointVelocities = kinematics.toSwerveModuleVelocities(discreteSpeeds);
+    SwerveModuleVelocity[] desaturatedVelocities =
+        SwerveDriveKinematics.desaturateWheelVelocities(
+            setpointVelocities, TunerConstants.kSpeedAt12Volts);
 
-      // Log unoptimized setpoints and setpoint speeds
-      Telemetry.log("SwerveVelocities/Setpoints", desaturatedVelocities);
-      Telemetry.log("SwerveChassisVelocities/Setpoints", discreteSpeeds);
+    // Log unoptimized setpoints and setpoint speeds
+    Telemetry.log("SwerveVelocities/Setpoints", desaturatedVelocities);
+    Telemetry.log("SwerveChassisVelocities/Setpoints", discreteSpeeds);
 
-      // Send setpoints to modules
-      for (int i = 0; i < 4; i++) {
-        modules[i].runSetpoint(setpointVelocities[i]);
-      }
+    // Send setpoints to modules
+    for (int i = 0; i < 4; i++) {
+      modules[i].runSetpoint(setpointVelocities[i]);
+    }
 
-      // Log optimized setpoints (runSetpoint mutates each state)
-      Telemetry.log("SwerveVelocities/SetpointsOptimized", setpointVelocities);
+    // Log optimized setpoints (runSetpoint mutates each state)
+    Telemetry.log("SwerveVelocities/SetpointsOptimized", setpointVelocities);
   }
 
   /** Runs the drive in a straight line with the specified drive output. */
   public void runCharacterization(double output) {
-    for(int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; i++) {
       modules[i].runCharacterization(output);
     }
   }
@@ -191,30 +192,34 @@ public class Drive implements Mechanism {
    * return to their normal orientations the next time a nonzero velocity is requested.
    */
   public void stopWithX() {
-      Rotation2d[] headings = new Rotation2d[4];
-      for (int i = 0; i < 4; i++) {
-        headings[i] = getModuleTranslations()[i].getAngle().get();
-      }
-      kinematics.resetHeadings(headings);
-      stop();
+    Rotation2d[] headings = new Rotation2d[4];
+    for (int i = 0; i < 4; i++) {
+      headings[i] = getModuleTranslations()[i].getAngle().get();
+    }
+    kinematics.resetHeadings(headings);
+    stop();
   }
 
   /** Returns a command to run a quasistatic test in the specified direction. */
   public Command sysIdQuasistatic(SysIdRoutine.Direction direction) {
-    return run(co -> {
-      runCharacterization(0.0);
-      co.wait(Seconds.of(1.0));
-      co.await(sysId.quasistatic(direction));
-    }).named("SYSID QUASISTATIC");
+    return run(
+            co -> {
+              runCharacterization(0.0);
+              co.wait(Seconds.of(1.0));
+              co.await(sysId.quasistatic(direction));
+            })
+        .named("SYSID QUASISTATIC");
   }
 
   /** Returns a command to run a dynamic test in the specified direction. */
   public Command sysIdDynamic(SysIdRoutine.Direction direction) {
-    return run(co -> {
-      runCharacterization(0.0);
-      co.wait(Seconds.of(1.0));
-      co.await(sysId.dynamic(direction));
-    }).named("SYSID DYNAMIC");
+    return run(
+            co -> {
+              runCharacterization(0.0);
+              co.wait(Seconds.of(1.0));
+              co.await(sysId.dynamic(direction));
+            })
+        .named("SYSID DYNAMIC");
   }
 
   /** Returns the module velocities (turn angles and drive speeds) for all of the modules. */

@@ -7,10 +7,9 @@
 
 package first.robot.subsystems.drive;
 
+import first.robot.subsystems.drive.DriveConstants.ModuleInputs;
 import org.littletonrobotics.junction.AutoLog;
 import org.wpilib.math.geometry.Rotation2d;
-
-import first.robot.subsystems.drive.DriveConstants.ModuleInputs;
 
 public interface ModuleIO {
   @AutoLog
@@ -35,7 +34,9 @@ public interface ModuleIO {
   }
 
   /** Updates the set of loggable inputs. */
-  public default ModuleInputs updateInputs() {return new ModuleInputs();}
+  public default ModuleInputs updateInputs() {
+    return new ModuleInputs();
+  }
 
   /** Run the drive motor at the specified open loop value. */
   public default void setDriveOpenLoop(double output) {}
