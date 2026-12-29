@@ -39,6 +39,7 @@ The CANivore name is set in `TunerConstants.java` and must match the name Phoeni
 | Menu button | Reset heading |
 | Right bumper (hold) | Hopper wheel forward |
 | Left bumper (hold) | Hopper wheel reverse |
+| A button (hold) | Turn to face the AprilTag the Limelight sees; left stick still drives |
 
 ## Build, simulate, deploy
 
