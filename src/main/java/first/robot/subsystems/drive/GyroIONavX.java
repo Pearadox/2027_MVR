@@ -11,7 +11,7 @@
 // import com.studica.frc.AHRS.NavXComType;
 // import java.util.Queue;
 // import org.wpilib.math.geometry.Rotation2d;
-// import org.wpilib.math.util.Units;
+// import org.wpilib.math.util.UnitConversions;
 
 // /** IO implementation for NavX. */
 // public class GyroIONavX implements GyroIO {
@@ -28,7 +28,7 @@
 //   public void updateInputs(GyroIOInputs inputs) {
 //     inputs.connected = navX.isConnected();
 //     inputs.yawPosition = Rotation2d.fromDegrees(-navX.getYaw());
-//     inputs.yawVelocityRadPerSec = Units.degreesToRadians(-navX.getRawGyroZ());
+//     inputs.yawVelocityRadPerSec = UnitConversions.degreesToRadians(-navX.getRawGyroZ());
 
 //     inputs.odometryYawTimestamps =
 //         yawTimestampQueue.stream().mapToDouble((Double value) -> value).toArray();

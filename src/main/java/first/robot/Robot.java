@@ -24,45 +24,24 @@ import org.wpilib.telemetry.Telemetry;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
 
-import first.robot.Constants.CrystalColor;
-import first.robot.commands.StateMachineManager;
+import first.robot.commands.DriveCommands;
 import first.robot.generated.TunerConstants;
-import first.robot.subsystems.MechVisualizer;
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.drive.GyroIO;
 import first.robot.subsystems.drive.GyroIOPigeon2;
 import first.robot.subsystems.drive.ModuleIO;
 import first.robot.subsystems.drive.ModuleIOSim;
 import first.robot.subsystems.drive.ModuleIOTalonFX;
-import first.robot.subsystems.endEffector.EE;
-import first.robot.subsystems.endEffector.EEIO;
-import first.robot.subsystems.endEffector.EEIOReal;
-import first.robot.subsystems.endEffector.EEIOSim;
-import first.robot.subsystems.launcher.Launcher;
-import first.robot.subsystems.launcher.LauncherIO;
-import first.robot.subsystems.launcher.LauncherIOReal;
-import first.robot.subsystems.launcher.LauncherIOSim;
-import first.robot.subsystems.telescope.Telescope;
-import first.robot.subsystems.telescope.TelescopeIO;
-import first.robot.subsystems.telescope.TelescopeIOReal;
-import first.robot.subsystems.telescope.TelescopeIOSim;
 import first.robot.util.PhoenixUtil;
 
 public class Robot extends LoggedOpModeRobot {
   private final long startTimestamp = RobotController.getMonotonicTime();
   
   public final CommandXboxController driver = new CommandXboxController(0);
-  public final CommandXboxController operator = new CommandXboxController(1);
-
-  public final CommandXboxController keyboard = new CommandXboxController(2);
 
   public final Drive drive;
-  public final Telescope telescope;
-  public final EE endEffector;
-  public final Launcher launcher;
 
-  public final StateMachineManager SMManager;
-  private final MechVisualizer visualizer;
+  public final DriveCommands driveCommands;
 
   private final ArrayList<String> issues = new ArrayList<String>();
 
@@ -78,9 +57,6 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIOTalonFX(TunerConstants.BackLeft),
           new ModuleIOTalonFX(TunerConstants.BackRight)
         );
-        telescope = new Telescope(new TelescopeIOReal());
-        endEffector = new EE(new EEIOReal());
-        launcher = new Launcher(new LauncherIOReal());
         break;
       case SIM:
         // Sim robot, instantiate physics sim IO implementations
@@ -92,9 +68,6 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIOSim(TunerConstants.BackLeft),
           new ModuleIOSim(TunerConstants.BackRight)
         );
-        telescope = new Telescope(new TelescopeIOSim());
-        endEffector = new EE(new EEIOSim());
-        launcher = new Launcher(new LauncherIOSim());
         break;
       default:
         // Replayed robot, disable IO implementations
@@ -105,43 +78,16 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIO() {},
           new ModuleIO() {}
         );
-        telescope = new Telescope(new TelescopeIO() {});
-        endEffector = new EE(new EEIO() {});
-        launcher = new Launcher(new LauncherIO() {});
         break;
     }
 
-    
-    SMManager = new StateMachineManager(
-        telescope,
-        launcher,
-        endEffector,
-        drive,
-
-        () -> driver.getLeftX(),
-        () -> driver.getLeftY(),
-        () -> driver.getRightX(),
-        driver.a(),
-        driver.leftBumper(),
-        driver.leftTrigger(0.8),
-        driver.x(),
-        driver.y(),
-        driver.b(),
-        driver.dpadUp(),
-        driver.rightBumper(),
-        driver.rightTrigger(0.8)
-    );
+    driveCommands = new DriveCommands(drive);
 
 
     Scheduler.getDefault().addPeriodic(() -> {
       PhoenixUtil.refreshAll();
-      telescope.logIO();
-      launcher.logIO();
-      endEffector.logIO();
       drive.periodic();
-      SMManager.logAdditionalData();
     });
-    visualizer = new MechVisualizer();
 
 
     addAuto(Command.noRequirements(co -> {}).named("auto1"));
@@ -194,36 +140,19 @@ public class Robot extends LoggedOpModeRobot {
   }
 
   @Override
-  public void simulationInit() {
-    Scheduler.getDefault().addPeriodic(
-      () -> visualizer.updateVis(
-        telescope.getPivotAngleDeg(),
-        telescope.getArmExtensionInches(),
-        endEffector.getWristAngleDeg(),
-        launcher.getMeanRPS(),
-        endEffector.getRollersRPS()
-      )
-    );
-
-    keyboard.a().and(keyboard.b().negate()).onTrue(endEffector.setCrystalColor(CrystalColor.ORANGE));
-    keyboard.b().and(keyboard.a().negate()).onTrue(endEffector.setCrystalColor(CrystalColor.GREEN));
-    keyboard.x().onTrue(endEffector.setCrystalColor(CrystalColor.YELLOW));
-    keyboard.y().onTrue(endEffector.setCrystalColor(CrystalColor.PURPLE));
-
-    keyboard.a().and(keyboard.b()).onTrue(endEffector.setCrystalColor(CrystalColor.NONE));
-  }
+  public void simulationStart() {}
 
   @Override
   public void simulationPeriodic() {}
 
   @Override
-  public void disabledInit() {}
+  public void disabledStart() {}
 
   @Override
   public void disabledPeriodic() {}
 
   @Override
-  public void disabledExit() {}
+  public void disabledEnd() {}
 
   @Override
   public void nonePeriodic() {}

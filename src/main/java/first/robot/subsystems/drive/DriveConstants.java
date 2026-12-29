@@ -5,7 +5,7 @@ import static org.wpilib.units.Units.Volts;
 
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.system.DCMotor;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.VoltageUnit;
 import org.wpilib.units.measure.Time;
 import org.wpilib.units.measure.Velocity;
@@ -37,7 +37,7 @@ public class DriveConstants {
     public static final double SIM_DRIVE_KS = 0.0;
     public static final double SIM_DRIVE_KV_ROT =
         0.91035; // Same units as TunerConstants: (volt * secs) / rotation
-    public static final double SIM_DRIVE_KV = 1.0 / Units.rotationsToRadians(1.0 / SIM_DRIVE_KV_ROT);
+    public static final double SIM_DRIVE_KV = 1.0 / UnitConversions.rotationsToRadians(1.0 / SIM_DRIVE_KV_ROT);
     public static final double SIM_TURN_KP = 8.0;
     public static final double SIM_TURN_KD = 0.0;
     public static final DCMotor SIM_DRIVE_GEARBOX = DCMotor.getKrakenX60Foc(1);

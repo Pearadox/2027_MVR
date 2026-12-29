@@ -105,6 +105,7 @@ public class Vision implements Mechanism {
                     > maxZError // Must have realistic Z coordinate
 
                 // Must be within the field boundaries
+                // TODO(2027 beta field origin): these bounds assume a blue corner origin (0 to length, 0 to width); with a field center origin they should be plus or minus half the length and width.
                 || observation.pose().getX() < 0.0
                 || observation.pose().getX() > aprilTagLayout.getFieldLength()
                 || observation.pose().getY() < 0.0

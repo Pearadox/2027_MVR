@@ -9,19 +9,11 @@ package first.robot.subsystems.drive;
 
 import static org.wpilib.units.Units.*;
 
-import com.pathplanner.lib.auto.AutoBuilder; // AutoBuilder for Pathplanner requires a Subsystem which is cmdv2 specific, hopefully they add a version for cmdv3 somehow
-import com.pathplanner.lib.config.ModuleConfig;
-import com.pathplanner.lib.config.PIDConstants; // AutoBuilder for Pathplanner requires a Subsystem which is cmdv2 specific, hopefully they add a version for cmdv3 somehow
-import com.pathplanner.lib.config.RobotConfig;
-import com.pathplanner.lib.controllers.PPHolonomicDriveController; // AutoBuilder for Pathplanner requires a Subsystem which is cmdv2 specific, hopefully they add a version for cmdv3 somehow
-import com.pathplanner.lib.pathfinding.Pathfinding;
-import com.pathplanner.lib.util.PathPlannerLogging;
 import first.robot.Constants;
 import first.robot.Constants.Mode;
 import first.robot.generated.TunerConstants;
 import first.robot.subsystems.drive.DriveConstants.GyroInputs;
 
-import first.robot.util.LocalADStarAK;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import org.littletonrobotics.junction.AutoLogOutput;
@@ -39,36 +31,15 @@ import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
-import org.wpilib.math.system.DCMotor;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.command3.Mechanism;
 import org.wpilib.command3.sysid.SysIdRoutine;
 import org.wpilib.command3.Command;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-import org.wpilib.driverstation.internal.DriverStationBackend;
-import org.wpilib.driverstation.Alliance; // AutoBuilder for Pathplanner requires a Subsystem which is cmdv2 specific, hopefully they update the vendordep
+import org.wpilib.driverstation.RobotState;
 
 public class Drive implements Mechanism {
-
-  // AutoBuilder for Pathplanner requires a Subsystem which is cmdv2 specific
-  // PathPlanner config constants
-  // private static final double ROBOT_MASS_KG = 74.088;
-  // private static final double ROBOT_MOI = 6.883;
-  // private static final double WHEEL_COF = 1.2;
-  // private static final RobotConfig PP_CONFIG = 
-  //     new RobotConfig(
-  //         ROBOT_MASS_KG,
-  //         ROBOT_MOI,
-  //         new ModuleConfig(
-  //             TunerConstants.FrontLeft.WheelRadius,
-  //             TunerConstants.kSpeedAt12Volts.in(MetersPerSecond),
-  //             WHEEL_COF,
-  //             DCMotor.getKrakenX60Foc(1)
-  //                 .withReduction(TunerConstants.FrontLeft.DriveMotorGearRatio),
-  //             TunerConstants.FrontLeft.SlipCurrent,
-  //             1),
-  //         getModuleTranslations());
 
   static final Lock odometryLock = new ReentrantLock();
   private final GyroIO gyroIO;
@@ -108,27 +79,6 @@ public class Drive implements Mechanism {
     // Start odometry thread
     PhoenixOdometryThread.getInstance().start();
 
-    // // Configure AutoBuilder for PathPlanner
-    // AutoBuilder.configure(
-    //     this::getPose,
-    //     this::setPose,
-    //     this::getChassisVelocities,
-    //     this::runVelocity,
-    //     new PPHolonomicDriveController(
-    //         new PIDConstants(5.0, 0.0, 0.0), new PIDConstants(5.0, 0.0, 0.0)),
-    //     PP_CONFIG,
-    //     () -> DriverStationBackend.getAlliance().orElse(Alliance.BLUE) == Alliance.RED,
-    //     this);
-    // Pathfinding.setPathfinder(new LocalADStarAK());
-    // PathPlannerLogging.setLogActivePathCallback(
-    //     (activePath) -> {
-    //       Logger.recordOutput("Odometry/Trajectory", activePath.toArray(new Pose2d[0]));
-    //     });
-    // PathPlannerLogging.setLogTargetPoseCallback(
-    //     (targetPose) -> {
-    //       Logger.recordOutput("Odometry/TrajectorySetpoint", targetPose);
-    //     });
-
     // Configure SysId
     sysId =
         new SysIdRoutine(
@@ -152,14 +102,14 @@ public class Drive implements Mechanism {
     odometryLock.unlock();
 
     // Stop moving when disabled
-    if (DriverStationBackend.isDisabled()) {
+    if (RobotState.isDisabled()) {
       for (var module : modules) {
         module.stop();
       }
     }
 
     // Log empty setpoint velocities when disabled
-    if (DriverStationBackend.isDisabled()) {
+    if (RobotState.isDisabled()) {
       Telemetry.log("SwerveVelocities/Setpoints", new SwerveModuleVelocity[] {});
       Telemetry.log("SwerveVelocities/SetpointsOptimized", new SwerveModuleVelocity[] {});
     }

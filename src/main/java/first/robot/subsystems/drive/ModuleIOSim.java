@@ -19,7 +19,7 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.simulation.DCMotorSim;
 import org.wpilib.math.system.Models;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.system.Timer;
 
 /**
@@ -45,12 +45,12 @@ public class ModuleIOSim implements ModuleIO {
     // Create drive and turn sim models
     driveSim =
         new DCMotorSim(
-            Models.singleJointedArmFromPhysicalConstants(
+            Models.angularPositionFromPhysicalConstants(
                 DriveConstants.SIM_DRIVE_GEARBOX, constants.DriveInertia, constants.DriveMotorGearRatio),
             DriveConstants.SIM_DRIVE_GEARBOX);
     turnSim =
         new DCMotorSim(
-            Models.singleJointedArmFromPhysicalConstants(
+            Models.angularPositionFromPhysicalConstants(
                 DriveConstants.SIM_TURN_GEARBOX, constants.SteerInertia, constants.SteerMotorGearRatio),
             DriveConstants.SIM_TURN_GEARBOX);
 
@@ -85,7 +85,7 @@ public class ModuleIOSim implements ModuleIO {
       driveSim.getAngularPosition(),
       driveSim.getAngularVelocity(),
       driveAppliedVolts,
-      Math.abs(driveSim.getCurrentDraw()),
+      Math.abs(driveSim.getMotorCurrent()),
 
       // Update turn inputs
       true,
@@ -94,7 +94,7 @@ public class ModuleIOSim implements ModuleIO {
       new Rotation2d(turnSim.getAngularPosition()),
       turnSim.getAngularVelocity(),
       turnAppliedVolts,
-      Math.abs(turnSim.getCurrentDraw()),
+      Math.abs(turnSim.getMotorCurrent()),
 
       // Update odometry inputs (50Hz because high-frequency odometry in sim doesn't
       // matter)

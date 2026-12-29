@@ -12,11 +12,6 @@ public class EnergyTracker {
   public enum Subsystem {
     DRIVE,
     STEER,
-    TELESCOPE_PIVOT,
-    TELESCOPE_EXTENSION,
-    EE_WRIST,
-    EE_ROLLERS,
-    LAUNCHER,
     UNASSIGNED
   }
 

@@ -19,6 +19,7 @@ public class VisionConstants {
 //   public static AprilTagFieldLayout aprilTagLayout =
 //       AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
 
+  // TODO(2027 beta field origin): confirm this layout's origin (Field.getOrigin(), Field.setOrigin(OriginPosition)) matches the pose estimator and every camera's pose frame; it is also last season's field.
   public static Field aprilTagLayout = Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
 
   // Camera names, must match names configured on coprocessor

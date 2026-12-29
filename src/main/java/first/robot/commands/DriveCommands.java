@@ -16,8 +16,8 @@ import org.wpilib.math.geometry.Transform2d;
 import org.wpilib.math.geometry.Translation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.trajectory.TrapezoidProfile;
-import org.wpilib.math.util.Units;
-import org.wpilib.driverstation.internal.DriverStationBackend;
+import org.wpilib.math.util.UnitConversions;
+import org.wpilib.driverstation.MatchState;
 import org.wpilib.driverstation.Alliance;
 import org.wpilib.system.Timer;
 import org.wpilib.telemetry.Telemetry;
@@ -29,14 +29,8 @@ import org.wpilib.tunable.Tunables;
 import org.littletonrobotics.junction.Logger;
 import org.wpilib.command3.Command;
 
-import first.robot.Constants.CrystalColor;
-import first.robot.Constants.FieldConstants;
-import first.robot.Constants.SuperstructureStates;
-import first.robot.Constants.FieldConstants.BlueFieldConstants;
-import first.robot.Constants.FieldConstants.RedFieldConstants;
 import first.robot.subsystems.drive.Drive;
 import first.robot.subsystems.drive.DriveConstants;
-import first.robot.util.LoggedTunableNumber;
 
 import static org.wpilib.units.Units.Seconds;
 
@@ -133,8 +127,8 @@ public class DriveCommands {
                         linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
                         omega * drive.getMaxAngularSpeedRadPerSec());
                 boolean isFlipped =
-                    DriverStationBackend.getAlliance().isPresent()
-                    && DriverStationBackend.getAlliance().get() == Alliance.RED;
+                    MatchState.getAlliance().isPresent()
+                    && MatchState.getAlliance().get() == Alliance.RED;
                 drive.runVelocity(
                     velocities.toRobotRelative(
                         isFlipped
@@ -165,7 +159,7 @@ public class DriveCommands {
                     anglekP.get(),
                     0.0,
                     anglekD.get(),
-                    new TrapezoidProfile.Constraints(Units.degreesToRadians(angleMaxVel.get()), Units.degreesToRadians(angleMaxAccel.get())));
+                    new TrapezoidProfile.Constraints(UnitConversions.degreesToRadians(angleMaxVel.get()), UnitConversions.degreesToRadians(angleMaxAccel.get())));
             angleController.enableContinuousInput(-Math.PI, Math.PI);
 
             // Reset PID controller when command starts
@@ -188,8 +182,8 @@ public class DriveCommands {
                         linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
                         omega);
                 boolean isFlipped =
-                    DriverStationBackend.getAlliance().isPresent()
-                    && DriverStationBackend.getAlliance().get() == Alliance.RED;
+                    MatchState.getAlliance().isPresent()
+                    && MatchState.getAlliance().get() == Alliance.RED;
                 drive.runVelocity(
                     velocities.toRobotRelative(
                         isFlipped
@@ -215,10 +209,10 @@ public class DriveCommands {
                     anglekP.get(),
                     0.0,
                     anglekD.get(),
-                    new TrapezoidProfile.Constraints(Units.degreesToRadians(angleMaxVel.get()), Units.degreesToRadians(angleMaxAccel.get())));
+                    new TrapezoidProfile.Constraints(UnitConversions.degreesToRadians(angleMaxVel.get()), UnitConversions.degreesToRadians(angleMaxAccel.get())));
             angleController.enableContinuousInput(-Math.PI, Math.PI);
             angleController.setGoal(goal.getRotation().getRadians());
-            angleController.setTolerance(Units.degreesToRadians(1.));
+            angleController.setTolerance(UnitConversions.degreesToRadians(1.));
 
             // Reset PID controller when command starts
             angleController.reset(drive.getRotation().getRadians());
@@ -239,7 +233,7 @@ public class DriveCommands {
             driveController.reset(error.getNorm(), velocityTowardsTarget); // "current position"
             // we set the position this way because the goal (pose) is thus (0, 0): that way, the drive pose IS the error
             driveController.setGoal(0);
-            driveController.setTolerance(Units.inchesToMeters(1));
+            driveController.setTolerance(UnitConversions.inchesToMeters(1));
 
             while(!driveController.atGoal() || !angleController.atGoal()) {
 
@@ -271,107 +265,6 @@ public class DriveCommands {
             }
 
         }).named(String.format("GO TO (%.2f, %.2f) AT %.2f°", pose.get().getX(), pose.get().getY(), pose.get().getRotation().getDegrees()));
-    }
-
-    public Command shuttleAlign() {
-        return drive.run(co -> {
-            Translation2d currentPose = drive.getPose().getTranslation();
-            Translation2d targetPose = 
-                DriverStationBackend.getAlliance().orElse(Alliance.RED) == Alliance.RED
-                ? RedFieldConstants.CLASSIFIER_AIM_TARGET
-                : BlueFieldConstants.CLASSIFIER_AIM_TARGET;
-                
-                Rotation2d targetRotation = targetPose.minus(currentPose).getAngle().get().minus(Rotation2d.PI);
-                
-                co.await(goToPose(() -> new Pose2d(drive.getPose().getTranslation(), targetRotation)));
-            }).named("ALIGN SHUTTLE");
-        }
-        
-    public double getDistanceFromClassifier() {
-        Translation2d currentPose = drive.getPose().getTranslation();
-        Translation2d targetPose = 
-            DriverStationBackend.getAlliance().orElse(Alliance.RED) == Alliance.RED
-            ? RedFieldConstants.CLASSIFIER_AIM_TARGET
-            : BlueFieldConstants.CLASSIFIER_AIM_TARGET;
-
-        return targetPose.minus(currentPose).getNorm();
-    }
-
-    public Command align(Supplier<SuperstructureStates> state, Supplier<CrystalColor> crystalColor) {
-        return drive.run(co -> {
-            if (state.get() == SuperstructureStates.CLASSIFIER_BACK || state.get() == SuperstructureStates.CLASSIFIER_FRONT) {
-                co.await(classifierAlign(state));
-            } else {
-                boolean isL1 = state.get() == SuperstructureStates.L1_BACK || state.get() == SuperstructureStates.L1_FRONT;
-                boolean isRed = DriverStationBackend.getAlliance().orElse(Alliance.RED) == Alliance.RED;
-                boolean isFront = state.get() == SuperstructureStates.L1_FRONT || state.get() == SuperstructureStates.L2_FRONT;
-                // boolean isFront = isFront(() -> DriverStationBackend.getAlliance(), state);
-
-                Pose2d[] goalList = isRed
-                    ? (isL1 ? RedFieldConstants.LOWER_SHAFT_FACES : RedFieldConstants.UPPER_SHAFT_VERTICES)
-                    : (isL1 ? BlueFieldConstants.LOWER_SHAFT_FACES : BlueFieldConstants.UPPER_SHAFT_VERTICES);
-
-                Pose2d[] validGoals = crystalColor.get() != CrystalColor.NONE ?
-                    FieldConstants.getValidGoal(isL1, goalList, crystalColor.get())
-                    : goalList
-                    ;
-
-                Pose2d targetPose = drive.getPose().nearest(Arrays.asList(validGoals))
-                    .plus(isFront ? FieldConstants.ALIGN_OFFSET_SHORT : FieldConstants.ALIGN_OFFSET_LONG)
-                    .plus(isFront ? new Transform2d() : new Transform2d(0, 0, Rotation2d.PI))
-                    ;
-                co.await(goToPose(() -> targetPose));
-            }
-        }).named("COLORED ALIGN " + (crystalColor.get() == CrystalColor.NONE ? "ANY" : crystalColor.get().name()));
-    }
-
-    public Command align(Supplier<SuperstructureStates> state) {
-        return drive.run(co -> {
-            if (state.get() == SuperstructureStates.CLASSIFIER_FRONT || state.get() == SuperstructureStates.CLASSIFIER_BACK) {
-                co.await(classifierAlign(state));
-            } else {
-                co.await(align(state, () -> CrystalColor.NONE));
-            }
-        }).named("NEUTRAL ALIGN");
-    }
-
-    public Command classifierAlign(Supplier<SuperstructureStates> state) {
-        return drive.run(co -> {
-            boolean isRed = DriverStationBackend.getAlliance().orElse(Alliance.RED) == Alliance.RED;
-            boolean isFront = state.get() == SuperstructureStates.CLASSIFIER_FRONT;
-            // boolean isFront = isFront(() -> DriverStationBackend.getAlliance(), state);
-
-            Pose2d targetPose = (isRed ?
-                        RedFieldConstants.CLASSIFIER_CENTER
-                        : BlueFieldConstants.CLASSIFIER_CENTER)
-                        .plus(FieldConstants.ALIGN_OFFSET_SHORT)
-                        .plus(isFront ? new Transform2d() : new Transform2d(0, 0, Rotation2d.PI));
-            ;
-            co.await(goToPose(() -> targetPose));
-        }).named("CLASSIFIER ALIGN");
-    }
-
-    public boolean isFront(Supplier<SuperstructureStates> state) {
-        boolean isRed = DriverStationBackend.getAlliance().orElse(Alliance.RED) == Alliance.RED;
-        boolean isClassifier = state.get() == SuperstructureStates.CLASSIFIER_FRONT || state.get() == SuperstructureStates.CLASSIFIER_BACK;
-
-        return isClassifier
-            ? isRed
-                ? Math.abs(drive.getRotation().minus(RedFieldConstants.CLASSIFIER_CENTER.getTranslation().minus(drive.getPose().getTranslation()).getAngle().get()).getDegrees()) <= 90
-                : Math.abs(drive.getRotation().minus(BlueFieldConstants.CLASSIFIER_CENTER.getTranslation().minus(drive.getPose().getTranslation()).getAngle().get()).getDegrees()) <= 90
-            : isRed
-                ? Math.abs(drive.getRotation().minus(RedFieldConstants.CAVE_CENTER.minus(drive.getPose().getTranslation()).getAngle().get()).getDegrees()) <= 90
-                : Math.abs(drive.getRotation().minus(BlueFieldConstants.CAVE_CENTER.minus(drive.getPose().getTranslation()).getAngle().get()).getDegrees()) <= 90;
-        // if (isRed) { // if isRed
-        //     if (isClassifier) {
-        //         return Math.abs(drive.getRotation().minus(RedFieldConstants.CLASSIFIER_CENTER.getTranslation().minus(drive.getPose().getTranslation()).getAngle()).getDegrees()) <= 90;
-        //     } // else isCave
-        //     return Math.abs(drive.getRotation().minus(RedFieldConstants.CAVE_CENTER.minus(drive.getPose().getTranslation()).getAngle()).getDegrees()) <= 90;
-        // } // else isBlue
-        // if (isClassifier) {
-        //     return Math.abs(drive.getRotation().minus(BlueFieldConstants.CLASSIFIER_CENTER.getTranslation().minus(drive.getPose().getTranslation()).getAngle()).getDegrees()) <= 90;
-        // } // else isBlue && isCave
-        // return Math.abs(drive.getRotation().minus(BlueFieldConstants.CAVE_CENTER.minus(drive.getPose().getTranslation()).getAngle()).getDegrees()) <= 90;
     }
 
     public Command driveCircle() {
@@ -526,7 +419,7 @@ public class DriveCommands {
 
             Tunables.publish("Radius Characterization/Wheel Delta Rad", TunableDouble.createConfig(wheelDelta, TunableConfig.of(TunableOption.IMMUTABLE)));
             Tunables.publish("Radius Characterization/Gyro Delta Rad", TunableDouble.createConfig(state.gyroDelta, TunableConfig.of(TunableOption.IMMUTABLE)));
-            Tunables.publish("Radius Characterization/Wheel Radius in", TunableDouble.createConfig(Units.metersToInches(wheelRadius), TunableConfig.of(TunableOption.IMMUTABLE)));
+            Tunables.publish("Radius Characterization/Wheel Radius in", TunableDouble.createConfig(UnitConversions.metersToInches(wheelRadius), TunableConfig.of(TunableOption.IMMUTABLE)));
 
             // NumberFormat formatter = new DecimalFormat("#0.000");
             
@@ -540,7 +433,7 @@ public class DriveCommands {
             //     "\tWheel Radius: "
             //     + formatter.format(wheelRadius)
             //     + " meters, "
-            //     + formatter.format(Units.metersToInches(wheelRadius))
+            //     + formatter.format(UnitConversions.metersToInches(wheelRadius))
             //     + " inches");
         })
         .named("WHEEL RADIUS CHARACTERIZATION");

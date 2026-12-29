@@ -32,7 +32,7 @@ import java.util.LinkedList;
 import java.util.Queue;
 import org.wpilib.math.filter.Debouncer;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.math.util.Units;
+import org.wpilib.math.util.UnitConversions;
 import org.wpilib.units.measure.Angle;
 import org.wpilib.units.measure.AngularVelocity;
 import org.wpilib.units.measure.Current;
@@ -206,8 +206,8 @@ public class ModuleIOTalonFXS implements ModuleIO {
     return new ModuleInputs(
     // Update drive inputs
     driveConnectedDebounce.calculate(driveStatus.isOK()),
-    Units.rotationsToRadians(drivePosition.getValueAsDouble()),
-    Units.rotationsToRadians(driveVelocity.getValueAsDouble()),
+    UnitConversions.rotationsToRadians(drivePosition.getValueAsDouble()),
+    UnitConversions.rotationsToRadians(driveVelocity.getValueAsDouble()),
     driveAppliedVolts.getValueAsDouble(),
     driveCurrent.getValueAsDouble(),
 
@@ -216,14 +216,14 @@ public class ModuleIOTalonFXS implements ModuleIO {
     turnEncoderConnectedDebounce.calculate(turnEncoderStatus.isOK()),
     Rotation2d.fromRotations(turnAbsolutePosition.getValueAsDouble()),
     Rotation2d.fromRotations(turnPosition.getValueAsDouble()),
-    Units.rotationsToRadians(turnVelocity.getValueAsDouble()),
+    UnitConversions.rotationsToRadians(turnVelocity.getValueAsDouble()),
     turnAppliedVolts.getValueAsDouble(),
     turnCurrent.getValueAsDouble(),
 
     // Update odometry inputs
     timestampQueue.stream().mapToDouble((Double value) -> value).toArray(),
     drivePositionQueue.stream()
-        .mapToDouble((Double value) -> Units.rotationsToRadians(value))
+        .mapToDouble((Double value) -> UnitConversions.rotationsToRadians(value))
         .toArray(),
     turnPositionQueue.stream()
         .map((Double value) -> Rotation2d.fromRotations(value))
@@ -243,7 +243,7 @@ public class ModuleIOTalonFXS implements ModuleIO {
 
   @Override
   public void setDriveVelocity(double velocityRadPerSec) {
-    double velocityRotPerSec = Units.radiansToRotations(velocityRadPerSec);
+    double velocityRotPerSec = UnitConversions.radiansToRotations(velocityRadPerSec);
     driveTalon.setControl(velocityVoltageRequest.withVelocity(velocityRotPerSec));
   }
 
