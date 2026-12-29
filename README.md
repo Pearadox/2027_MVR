@@ -74,5 +74,7 @@ When you open a pull request, Claude (an AI) reads your changes and leaves comme
 - It reviews **once**. If you push more changes and want another look, comment `@claude review`.
 - You can ask it questions in a PR comment, like `@claude why does this command never finish?`
 - It gives advice, not a grade. It can be wrong, especially about new 2027 WPILib features like Commands v3. If a comment does not make sense, ask a lead or a mentor.
+- How we want code here written is in `docs/coding-rules.md`. Read it before your first pull request.
+- What Claude checks is in `docs/reviewing.md`. If the reviews are unhelpful, change that file in a pull request.
 - Claude cannot review pull requests from forks.
 - This repo is public, so your code, your PR and Claude's comments are public too. Never put passwords, phone numbers or personal information in code or in a PR.
