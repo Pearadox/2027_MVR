@@ -9,23 +9,21 @@ package first.robot.subsystems.vision;
 
 import static first.robot.subsystems.vision.VisionConstants.*;
 
+import first.robot.subsystems.vision.VisionIO.PoseObservationType;
 import java.util.LinkedList;
 import java.util.List;
 import org.littletonrobotics.junction.Logger;
-import org.wpilib.math.linalg.Matrix;
-import org.wpilib.math.linalg.VecBuilder;
+import org.wpilib.command3.Mechanism;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Pose3d;
 import org.wpilib.math.geometry.Rotation2d;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.linalg.VecBuilder;
 import org.wpilib.math.numbers.N1;
 import org.wpilib.math.numbers.N3;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.util.Alert;
 import org.wpilib.util.Alert.Level;
-
-import first.robot.subsystems.vision.VisionIO.PoseObservationType;
-
-import org.wpilib.command3.Mechanism;
 
 public class Vision implements Mechanism {
   private final VisionConsumer consumer;
@@ -105,7 +103,9 @@ public class Vision implements Mechanism {
                     > maxZError // Must have realistic Z coordinate
 
                 // Must be within the field boundaries
-                // TODO(2027 beta field origin): these bounds assume a blue corner origin (0 to length, 0 to width); with a field center origin they should be plus or minus half the length and width.
+                // TODO(2027 beta field origin): these bounds assume a blue corner origin (0 to
+                // length, 0 to width); with a field center origin they should be plus or minus half
+                // the length and width.
                 || observation.pose().getX() < 0.0
                 || observation.pose().getX() > aprilTagLayout.getFieldLength()
                 || observation.pose().getY() < 0.0

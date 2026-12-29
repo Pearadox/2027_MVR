@@ -1,14 +1,12 @@
 package first.robot.util;
 
-import org.wpilib.system.RobotController;
-
 import com.ctre.phoenix6.BaseStatusSignal;
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.hardware.TalonFX;
-
 import first.robot.Constants;
 import first.robot.util.EnergyTracker.Subsystem;
+import org.wpilib.system.RobotController;
 
 /**
  * PearadoxTalonFX is a wrapper around the CTRE TalonFX motor controller. It applies configuration,
@@ -29,7 +27,8 @@ public class PearadoxTalonFX extends TalonFX {
    * @param config TalonFXConfiguration to apply
    * @param subsystem the subsystem that this device is a part of
    */
-  public PearadoxTalonFX(int deviceId, CANBus canBus, TalonFXConfiguration config, Subsystem subsystem) {
+  public PearadoxTalonFX(
+      int deviceId, CANBus canBus, TalonFXConfiguration config, Subsystem subsystem) {
     super(deviceId, canBus);
     applyConfig(config);
 
@@ -56,19 +55,18 @@ public class PearadoxTalonFX extends TalonFX {
     this.subsystem = subsystem;
   }
 
-
-    /**
-     * Constructs a new PearadoxTalonFX with the specified device ID and configuration.
-     * <p> The energy consumption of this device will not be logged under a specific subsystem.
-     * 
-     * @param deviceId CAN device ID for the TalonFX
-     * @param canBus CAN Bus that this device is on
-     * @param config TalonFXConfiguration to apply
-     */
-    public PearadoxTalonFX(int deviceId, CANBus canBus, TalonFXConfiguration config) {
-      this(deviceId, canBus, config, Subsystem.UNASSIGNED);
-    }
-
+  /**
+   * Constructs a new PearadoxTalonFX with the specified device ID and configuration.
+   *
+   * <p>The energy consumption of this device will not be logged under a specific subsystem.
+   *
+   * @param deviceId CAN device ID for the TalonFX
+   * @param canBus CAN Bus that this device is on
+   * @param config TalonFXConfiguration to apply
+   */
+  public PearadoxTalonFX(int deviceId, CANBus canBus, TalonFXConfiguration config) {
+    this(deviceId, canBus, config, Subsystem.UNASSIGNED);
+  }
 
   /**
    * Applies the given configuration to this motor controller, retrying up to 5 times in case of

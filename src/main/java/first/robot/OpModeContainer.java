@@ -1,94 +1,107 @@
 package first.robot;
 
+import first.robot.subsystems.hopper.HopperConstants.HopperStates;
 import org.wpilib.command3.Command;
 import org.wpilib.command3.Scheduler;
-import org.wpilib.command3.button.CommandXboxController;
 import org.wpilib.math.geometry.Pose2d;
 import org.wpilib.math.geometry.Rotation2d;
-import org.wpilib.opmode.Autonomous;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.opmode.Teleop;
 import org.wpilib.opmode.Utility;
 
-import first.robot.subsystems.hopper.HopperConstants.HopperStates;
-
 public class OpModeContainer {
-    
-    @Teleop
-    public static class Comp implements OpMode {
 
-        public Comp(Robot r) {
-            r.driveCommands.setDriveDefaultCommand(r.driveCommands.joystickDrive(
-                () -> r.driver.getLeftX(),
-                () -> r.driver.getLeftY(),
-                () -> r.driver.getRightX()));
+  @Teleop
+  public static class Comp implements OpMode {
 
-            // TODO(2027 beta field origin): this sets heading 0 (facing +x) whatever the alliance; with JOYSTICK DRIVE flipping for red, a red driver likely needs 180 here.
-            r.driver.menu().onTrue(Command.requiring(r.drive).executing(co -> {
-                r.drive.setPose(new Pose2d(r.drive.getPose().getTranslation(), new Rotation2d()));
-            }).named("RESET HEADING"));
+    public Comp(Robot r) {
+      r.driveCommands.setDriveDefaultCommand(
+          r.driveCommands.joystickDrive(
+              () -> r.driver.getLeftX(), () -> r.driver.getLeftY(), () -> r.driver.getRightX()));
 
-            // Hold right bumper to run the hopper forward, left bumper to run it in reverse
-            r.driver.rightBumper().whileTrue(r.hopper.applyState(HopperStates.FWD));
-            r.driver.leftBumper().whileTrue(r.hopper.applyState(HopperStates.REV));
-        }
+      // TODO(2027 beta field origin): this sets heading 0 (facing +x) whatever the alliance; with
+      // JOYSTICK DRIVE flipping for red, a red driver likely needs 180 here.
+      r.driver
+          .menu()
+          .onTrue(
+              Command.requiring(r.drive)
+                  .executing(co -> {
+                    r.drive.setPose(
+                        new Pose2d(r.drive.getPose().getTranslation(), new Rotation2d()));
+                  })
+                  .named("RESET HEADING"));
 
-        // @Override public void disabledPeriodic() {}
-        @Override public void start() {}
-        // @Override public void periodic() {}
-        // @Override public void end() {}
-        // @Override public void close() {}
+      // Hold right bumper to run the hopper forward, left bumper to run it in reverse
+      r.driver.rightBumper().whileTrue(r.hopper.applyState(HopperStates.FWD));
+      r.driver.leftBumper().whileTrue(r.hopper.applyState(HopperStates.REV));
     }
 
-    public static class Auto implements OpMode {
-        private final Command auto;
-        public Auto(Command c) {
-            auto = c;
-        }
+    // @Override public void disabledPeriodic() {}
+    @Override
+    public void start() {}
+    // @Override public void periodic() {}
+    // @Override public void end() {}
+    // @Override public void close() {}
+  }
 
-        @Override public void start() {Scheduler.getDefault().schedule(auto);}
+  public static class Auto implements OpMode {
+    private final Command auto;
+
+    public Auto(Command c) {
+      auto = c;
     }
 
-    public static OpMode generateAuto(Command autoCommand) {
-        return new Auto(autoCommand);
+    @Override
+    public void start() {
+      Scheduler.getDefault().schedule(auto);
+    }
+  }
+
+  public static OpMode generateAuto(Command autoCommand) {
+    return new Auto(autoCommand);
+  }
+
+  @Utility
+  public static class Functional implements OpMode {
+    private final Command functionalSM;
+
+    public Functional(Robot r) {
+      functionalSM =
+          Command.sequence(r.driveCommands.driveCircle(), r.driveCommands.spin(5))
+              .withAutomaticName();
     }
 
-    @Utility
-    public static class Functional implements OpMode {
-        private final Command functionalSM;
+    @Override
+    public void start() {
+      Scheduler.getDefault().schedule(functionalSM);
+    }
+  }
 
-        public Functional(Robot r) {
-            functionalSM = Command.sequence(
-                r.driveCommands.driveCircle(),
-                r.driveCommands.spin(5)
-            ).withAutomaticName();
-        }
+  @Utility
+  public static class CharacterizeFF implements OpMode {
+    private final Command characterization;
 
-        @Override public void start() {Scheduler.getDefault().schedule(functionalSM);}
-
+    public CharacterizeFF(Robot r) {
+      characterization = r.driveCommands.feedforwardCharacterization();
     }
 
-    @Utility
-    public static class CharacterizeFF implements OpMode {
-        private final Command characterization;
+    @Override
+    public void start() {
+      Scheduler.getDefault().schedule(characterization);
+    }
+  }
 
-        public CharacterizeFF(Robot r) {
-            characterization = r.driveCommands.feedforwardCharacterization();
-        }
+  @Utility
+  public static class CharacterizeWheels implements OpMode {
+    private final Command characterization;
 
-        @Override public void start() {Scheduler.getDefault().schedule(characterization);}
-        
+    public CharacterizeWheels(Robot r) {
+      characterization = r.driveCommands.wheelRadiusCharacterization();
     }
 
-    @Utility
-    public static class CharacterizeWheels implements OpMode {
-        private final Command characterization;
-        
-        public CharacterizeWheels(Robot r) {
-            characterization = r.driveCommands.wheelRadiusCharacterization();
-        }
-
-        @Override public void start() {Scheduler.getDefault().schedule(characterization);}
+    @Override
+    public void start() {
+      Scheduler.getDefault().schedule(characterization);
     }
-
+  }
 }

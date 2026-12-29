@@ -46,7 +46,8 @@ public class VisionIOLimelight implements VisionIO {
     latencySubscriber = table.getDoubleTopic("tl").subscribe(0.0);
     txSubscriber = table.getDoubleTopic("tx").subscribe(0.0);
     tySubscriber = table.getDoubleTopic("ty").subscribe(0.0);
-    // TODO(2027 beta field origin): botpose_wpiblue poses are in the blue corner origin; check whether Limelight offers a field center pose or shift these by half the field before use.
+    // TODO(2027 beta field origin): botpose_wpiblue poses are in the blue corner origin; check
+    // whether Limelight offers a field center pose or shift these by half the field before use.
     megatag1Subscriber = table.getDoubleArrayTopic("botpose_wpiblue").subscribe(new double[] {});
     megatag2Subscriber =
         table.getDoubleArrayTopic("botpose_orb_wpiblue").subscribe(new double[] {});

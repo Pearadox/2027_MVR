@@ -93,7 +93,8 @@
 //           Transform3d cameraToTarget = target.bestCameraToTarget;
 //           Transform3d fieldToCamera = fieldToTarget.plus(cameraToTarget.inverse());
 //           Transform3d fieldToRobot = fieldToCamera.plus(robotToCamera.inverse());
-//           Pose3d robotPose = new Pose3d(fieldToRobot.getTranslation(), fieldToRobot.getRotation());
+//           Pose3d robotPose = new Pose3d(fieldToRobot.getTranslation(),
+// fieldToRobot.getRotation());
 
 //           // Add tag ID
 //           tagIds.add((short) target.fiducialId);
