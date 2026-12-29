@@ -1,0 +1,33 @@
+# Builds the robot code on every pull request and on every push to main.
+# The main branch rule requires this "build" check to pass before a merge.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      # WPILib 2027 needs Java 25. Nothing else has to be installed:
+      # the Gradle wrapper downloads WPILib and the vendor libraries.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+          cache: gradle
+
+      - run: chmod +x gradlew
+
+      - run: ./gradlew build --no-daemon --console=plain

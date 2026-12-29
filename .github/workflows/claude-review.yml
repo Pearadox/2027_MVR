@@ -1,0 +1,84 @@
+# Claude reviews a pull request once, when it opens (or leaves draft).
+# Pushing more commits does not start another review; comment "@claude review" for that.
+# It only comments. It never approves or blocks a pull request.
+# Needs the repository secret CLAUDE_CODE_OAUTH_TOKEN and the Claude GitHub app on this repo.
+name: Claude review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            You are reviewing a pull request for FRC Team 5414 (Pearadox), a high school
+            robotics team. The authors are students, many of them new to Java.
+
+            About this code:
+            - A Java robot project on WPILib 2027 (Systemcore controller) with Commands v3 and
+              opmodes, a swerve drive on CTRE Phoenix 6 in the AdvantageKit layout (IO
+              interfaces with real and simulated implementations), and Limelight vision.
+            - WPILib 2027 and Commands v3 are newer than most of what you know. Learn the APIs
+              from this repo's own code and its vendordeps folder. If you are not sure an API
+              exists or works the way you think, say so plainly instead of guessing. Do not
+              suggest older command-based patterns (Commands v2, SubsystemBase, RobotContainer)
+              unless this code already uses them.
+            - TunerConstants.java holds the swerve numbers measured on the robot. Flag any
+              changed CAN ID, CAN bus, inversion, gear ratio or encoder offset there as
+              something to double-check on the robot. Do not comment on its style.
+
+            What to look for, most important first:
+            1. Things that could break or endanger the robot: wrong units or unit conversions, a
+               motor or sensor inversion flipped, two devices on one CAN ID, a device on the
+               wrong CAN bus, a mechanism with no soft limit or current limit, code that could
+               move the robot or a mechanism when it should not.
+            2. Loop problems: anything that waits or blocks inside a periodic method (sleeps,
+               busy loops, slow file or network calls), a command loop that never yields, or new
+               objects made every loop where one could be reused.
+            3. Hardware layering: motors and sensors are read and written only in the IO
+               implementation classes, and everything else uses the inputs those classes return,
+               so the code also runs in simulation. Inputs are logged every loop. Both
+               Telemetry.log and Logger.processInputs are in use here on purpose, so do not ask
+               to change one into the other.
+            4. Logic bugs: wrong conditions, wrong alliance or field coordinate handling, a vision
+               measurement used without checking that it is reasonable.
+            5. Clarity, only where something is truly confusing.
+
+            Skip formatting, naming taste, and anything the build would catch.
+
+            How to write the review:
+            - Put inline comments on the lines with specific problems, about 5 at most, the most
+              important ones. For each, say what is wrong, why it matters on the robot, and how
+              to fix it, in plain words a new programmer can follow.
+            - Then post one short top-level comment with gh pr comment: a sentence on what the PR
+              does, the main things to fix if there are any, and one thing done well. If nothing
+              important is wrong, say so in a line or two.
+            - Be kind and direct. Never approve or request changes: you only comment, and the
+              students and mentors decide.
+
+          claude_args: |
+            --model sonnet
+            --max-turns 20
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
