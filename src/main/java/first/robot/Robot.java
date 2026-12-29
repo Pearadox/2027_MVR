@@ -18,6 +18,10 @@ import org.wpilib.command3.SchedulerEvent;
 import org.wpilib.command3.button.CommandXboxController;
 import org.wpilib.framework.OpModeRobot;
 import org.wpilib.hardware.hal.RobotMode;
+import org.wpilib.math.geometry.Pose2d;
+import org.wpilib.math.linalg.Matrix;
+import org.wpilib.math.numbers.N1;
+import org.wpilib.math.numbers.N3;
 import org.wpilib.opmode.OpMode;
 import org.wpilib.system.RobotController;
 import org.wpilib.telemetry.Telemetry;
@@ -32,6 +36,10 @@ import first.robot.subsystems.drive.GyroIOPigeon2;
 import first.robot.subsystems.drive.ModuleIO;
 import first.robot.subsystems.drive.ModuleIOSim;
 import first.robot.subsystems.drive.ModuleIOTalonFX;
+import first.robot.subsystems.vision.Vision;
+import first.robot.subsystems.vision.VisionConstants;
+import first.robot.subsystems.vision.VisionIO;
+import first.robot.subsystems.vision.VisionIOLimelight;
 import first.robot.util.PhoenixUtil;
 
 public class Robot extends LoggedOpModeRobot {
@@ -40,6 +48,8 @@ public class Robot extends LoggedOpModeRobot {
   public final CommandXboxController driver = new CommandXboxController(0);
 
   public final Drive drive;
+
+  public final Vision vision;
 
   public final DriveCommands driveCommands;
 
@@ -57,6 +67,10 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIOTalonFX(TunerConstants.BackLeft),
           new ModuleIOTalonFX(TunerConstants.BackRight)
         );
+        vision = new Vision(
+          Robot::dropVisionMeasurement,
+          new VisionIOLimelight(VisionConstants.camera0Name, drive::getRotation)
+        );
         break;
       case SIM:
         // Sim robot, instantiate physics sim IO implementations
@@ -68,6 +82,7 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIOSim(TunerConstants.BackLeft),
           new ModuleIOSim(TunerConstants.BackRight)
         );
+        vision = new Vision(Robot::dropVisionMeasurement, new VisionIO() {});
         break;
       default:
         // Replayed robot, disable IO implementations
@@ -78,6 +93,7 @@ public class Robot extends LoggedOpModeRobot {
           new ModuleIO() {},
           new ModuleIO() {}
         );
+        vision = new Vision(Robot::dropVisionMeasurement, new VisionIO() {});
         break;
     }
 
@@ -87,6 +103,7 @@ public class Robot extends LoggedOpModeRobot {
     Scheduler.getDefault().addPeriodic(() -> {
       PhoenixUtil.refreshAll();
       drive.periodic();
+      vision.periodic();
     });
 
 
@@ -156,6 +173,12 @@ public class Robot extends LoggedOpModeRobot {
 
   @Override
   public void nonePeriodic() {}
+
+  // TODO(2027 beta field origin): vision poses are dropped here because the Limelight poses are still blue corner poses while this beta puts the field origin at the field center; pass drive::addVisionMeasurement to Vision again once the poses are converted to the new origin.
+  private static void dropVisionMeasurement(
+      Pose2d visionRobotPoseMeters,
+      double timestampSeconds,
+      Matrix<N3, N1> visionMeasurementStdDevs) {}
 
   private void addAuto(Command autoCommand) {
     addOpMode(RobotMode.AUTONOMOUS, autoCommand.name(), () -> OpModeContainer.generateAuto(autoCommand));

@@ -63,6 +63,15 @@ public class Vision implements Mechanism {
     return inputs[cameraIndex].latestTargetObservation.tx();
   }
 
+  /**
+   * Returns whether the camera currently sees a valid target.
+   *
+   * @param cameraIndex The index of the camera to use.
+   */
+  public boolean hasTarget(int cameraIndex) {
+    return inputs[cameraIndex].hasTarget;
+  }
+
   public void periodic() {
     for (int i = 0; i < io.length; i++) {
       io[i].updateInputs(inputs[i]);

@@ -25,6 +25,14 @@ public class OpModeContainer {
             r.driver.menu().onTrue(Command.requiring(r.drive).executing(co -> {
                 r.drive.setPose(new Pose2d(r.drive.getPose().getTranslation(), new Rotation2d()));
             }).named("RESET HEADING"));
+
+            // Hold left bumper to turn and face the AprilTag camera 0 sees; the left stick still drives
+            r.driver.leftBumper().whileTrue(r.driveCommands.joystickDriveFacingTag(
+                () -> r.driver.getLeftX(),
+                () -> r.driver.getLeftY(),
+                () -> r.driver.getRightX(),
+                () -> r.vision.hasTarget(0),
+                () -> r.vision.getTargetX(0)));
         }
 
         // @Override public void disabledPeriodic() {}

@@ -23,7 +23,7 @@ public class VisionConstants {
   public static Field aprilTagLayout = Field.loadField(Fields.FRC_2026_REBUILT_ANDY_MARK);
 
   // Camera names, must match names configured on coprocessor
-  public static String camera0Name = "camera_0";
+  public static String camera0Name = "limelight-lemon";
   public static String camera1Name = "camera_1";
 
   // Robot to camera transforms
