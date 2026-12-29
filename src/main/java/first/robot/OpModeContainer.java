@@ -31,6 +31,14 @@ public class OpModeContainer {
             // Hold right bumper to run the hopper forward, left bumper to run it in reverse
             r.driver.rightBumper().whileTrue(r.hopper.applyState(HopperStates.FWD));
             r.driver.leftBumper().whileTrue(r.hopper.applyState(HopperStates.REV));
+
+            // Hold A to turn and face the AprilTag camera 0 sees; the left stick still drives
+            r.driver.a().whileTrue(r.driveCommands.joystickDriveFacingTag(
+                () -> r.driver.getLeftX(),
+                () -> r.driver.getLeftY(),
+                () -> r.driver.getRightX(),
+                () -> r.vision.hasTarget(0),
+                () -> r.vision.getTargetX(0).getDegrees()));
         }
 
         // @Override public void disabledPeriodic() {}

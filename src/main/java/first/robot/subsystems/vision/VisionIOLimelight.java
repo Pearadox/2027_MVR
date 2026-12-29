@@ -30,6 +30,7 @@ public class VisionIOLimelight implements VisionIO {
   private final DoubleSubscriber latencySubscriber;
   private final DoubleSubscriber txSubscriber;
   private final DoubleSubscriber tySubscriber;
+  private final DoubleSubscriber tvSubscriber;
   private final DoubleArraySubscriber megatag1Subscriber;
   private final DoubleArraySubscriber megatag2Subscriber;
 
@@ -46,6 +47,7 @@ public class VisionIOLimelight implements VisionIO {
     latencySubscriber = table.getDoubleTopic("tl").subscribe(0.0);
     txSubscriber = table.getDoubleTopic("tx").subscribe(0.0);
     tySubscriber = table.getDoubleTopic("ty").subscribe(0.0);
+    tvSubscriber = table.getDoubleTopic("tv").subscribe(0.0);
     // TODO(2027 beta field origin): botpose_wpiblue poses are in the blue corner origin; check whether Limelight offers a field center pose or shift these by half the field before use.
     megatag1Subscriber = table.getDoubleArrayTopic("botpose_wpiblue").subscribe(new double[] {});
     megatag2Subscriber =
@@ -63,6 +65,9 @@ public class VisionIOLimelight implements VisionIO {
     inputs.latestTargetObservation =
         new TargetObservation(
             Rotation2d.fromDegrees(txSubscriber.get()), Rotation2d.fromDegrees(tySubscriber.get()));
+
+    // Update whether a valid target is seen (tv is 1 with a target, 0 without)
+    inputs.hasTarget = inputs.connected && tvSubscriber.get() >= 0.5;
 
     // Update orientation for MegaTag 2
     orientationPublisher.accept(
