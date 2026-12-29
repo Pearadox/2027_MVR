@@ -2,6 +2,7 @@ plugins {
     id "java"
     id "application"
     id "org.wpilib.GradleRIO" version "2027.1-1.0-beta"
+    id "com.diffplug.spotless" version "8.12.0"
 }
 
 java {
@@ -40,7 +41,7 @@ deploy {
                     files = project.fileTree('src/main/deploy')
                     directory = '/home/systemcore/deploy'
                     deleteOldFiles = false // Change to true to delete files on systemcore that no
-                                           // longer exist in deploy directory of this project
+                    // longer exist in deploy directory of this project
                 }
             }
         }
@@ -109,3 +110,50 @@ jar {
 tasks.withType(JavaCompile) {
     options.compilerArgs.add '-XDstringConcat=inline'
 }
+
+// Code formatting (same setup as the AdvantageKit templates). Formats on every build.
+def spotlessExcludes = [
+    "**/build/**",
+    "**/build-*/**",
+    ".gradle/**",
+    "bin/**",
+    ".vscode/**",
+    ".wpilib/**",
+    "assets/**",
+    "logs/**",
+    "ctre_sim/**"
+]
+
+spotless {
+    java {
+        target fileTree(".") {
+            include "**/*.java"
+            exclude spotlessExcludes
+        }
+        toggleOffOn()
+        googleJavaFormat()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    groovyGradle {
+        target fileTree(".") {
+            include "**/*.gradle"
+            exclude spotlessExcludes
+        }
+        greclipse()
+        leadingTabsToSpaces(4)
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    format "misc", {
+        target fileTree(".") {
+            include "**/*.md", "**/.gitignore"
+            exclude spotlessExcludes
+        }
+        trimTrailingWhitespace()
+        leadingTabsToSpaces(2)
+        endWithNewline()
+    }
+}
+project.compileJava.dependsOn(spotlessApply)

@@ -52,6 +52,8 @@ You need WPILib 2027.1-1.0-beta installed, or just a Java 25 JDK for building.
 
 In WPILib VS Code these are "Build Robot Code", "Simulate Robot Code" and "Deploy Robot Code".
 
+Your code is formatted automatically every time you build. The Build check on a pull request fails if a file is not formatted. To fix that, run `./gradlew spotlessApply` (or just build) and commit the result.
+
 ## Known gaps
 
 - **Field origin**: WPILib 2027 measures the field from its center, and the Limelight still reports positions from the blue corner. Until that is sorted out, vision positions are logged and dropped. Search the code for `TODO(2027 beta field origin)`.
